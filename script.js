@@ -1,46 +1,83 @@
-let menuIcon = document.querySelector('#menu-icon');
-let navbar = document.querySelector('.navbar');
- menuIcon.onclick = () => {
-    menuIcon.classList.toggle('bx-x')
-    navbar.classList.toggle('active');
-};
+const menuIcon = document.querySelector('#menu-icon');
+const navbar = document.querySelector('.navbar');
 
-// Image zoom / lightbox
+// Keep the compact navigation in sync with its accessible button state.
+if (menuIcon && navbar) {
+  menuIcon.addEventListener('click', () => {
+    const isOpen = navbar.classList.toggle('active');
+    menuIcon.setAttribute('aria-expanded', String(isOpen));
+    menuIcon.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
+    menuIcon.querySelector('i')?.classList.toggle('bx-x', isOpen);
+    menuIcon.querySelector('i')?.classList.toggle('bx-menu', !isOpen);
+  });
+
+  navbar.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => {
+      navbar.classList.remove('active');
+      menuIcon.setAttribute('aria-expanded', 'false');
+      menuIcon.setAttribute('aria-label', 'Open navigation');
+      menuIcon.querySelector('i')?.classList.replace('bx-x', 'bx-menu');
+    });
+  });
+}
+
+// Open project images in a keyboard-dismissable lightbox.
 const projectsBox = document.querySelector('.projects-box');
 const lightbox = document.getElementById('lightbox');
 const lightboxImg = document.getElementById('lightbox-img');
 const lightboxClose = document.querySelector('.lightbox-close');
 
-projectsBox.addEventListener('click', (e) => {
-  const card = e.target.closest('.projects-card');
-  if (!card) return;
-
-  const img = e.target.closest('.zoomable') || card.querySelector('.zoomable');
-  if (!img) return;
-
-  lightboxImg.src = img.src;
-  lightboxImg.alt = img.alt;
-  lightbox.classList.add('active');
-});
-
-lightboxClose.addEventListener('click', () => {
-  closeLightbox();
-});
-
-lightbox.addEventListener('click', (e) => {
-  // close if user clicks the dark background, not the image itself
-  if (e.target === lightbox) {
-    closeLightbox();
-  }
-}); 
-
 function closeLightbox() {
+  if (!lightbox || !lightboxImg) return;
   lightbox.classList.remove('active');
-  lightboxImg.src = '';
+  lightboxImg.removeAttribute('src');
+  document.body.style.overflow = '';
 }
 
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && lightbox.classList.contains('active')) {
-    closeLightbox();
-  }
-});
+if (projectsBox && lightbox && lightboxImg) {
+  const showPreview = (image) => {
+    lightboxImg.src = image.src;
+    lightboxImg.alt = image.alt;
+    lightbox.classList.add('active');
+    document.body.style.overflow = 'hidden';
+    lightboxClose?.focus();
+  };
+
+  projectsBox.addEventListener('click', (event) => {
+    const image = event.target.closest('img.zoomable');
+    if (!image) return;
+    showPreview(image);
+  });
+  projectsBox.addEventListener('keydown', (event) => {
+    const image = event.target.closest('img.zoomable');
+    if (!image || (event.key !== 'Enter' && event.key !== ' ')) return;
+    event.preventDefault();
+    showPreview(image);
+  });
+
+  lightbox.addEventListener('click', (event) => {
+    if (event.target === lightbox) closeLightbox();
+  });
+  lightboxClose?.addEventListener('click', closeLightbox);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && lightbox.classList.contains('active')) closeLightbox();
+  });
+}
+
+// Create a prefilled email draft; the visitor chooses the recipient in their mail app.
+const contactForm = document.getElementById('contact-form');
+if (contactForm) {
+  contactForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!contactForm.reportValidity()) return;
+
+    const formData = new FormData(contactForm);
+    const subject = `Portfolio message from ${formData.get('name')}`;
+    const body = `${formData.get('message')}\n\nReply to: ${formData.get('email')}`;
+    const mailto = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = mailto;
+  });
+}
+
+const year = document.getElementById('current-year');
+if (year) year.textContent = String(new Date().getFullYear());
